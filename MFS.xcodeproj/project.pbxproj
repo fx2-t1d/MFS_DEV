@@ -514,7 +514,7 @@
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
 				MFS_CODE_SIGNING_ALLOWED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.mfs;
-				MFS_DOSING_FLAGS = "";
+				MFS_DOSING_FLAGS = MFS_ALLOW_DOSING;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(MFS_DOSING_FLAGS)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
