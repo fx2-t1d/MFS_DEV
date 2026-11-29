@@ -232,6 +232,8 @@ private struct ManageView: View {
                         LabeledContent("Servings", value: food.servings.formatted())
                     }
                     MacroPieChart(food: food)
+                    Text(DosingBuild.allowsDelivery ? "Dosing is ON in this build: Dose and log sends the bolus to the pod." : "Dosing is OFF in this build: Log dose only records.")
+                        .font(.footnote).foregroundStyle(.secondary)
                     Button(alreadyLogged ? "Logged" : (DosingBuild.allowsDelivery ? "Dose and log" : "Log dose"), systemImage: "lock.doc") { trace("Tapped", "Log dose"); confirmLog = true }
                         .disabled(store.meal == nil || alreadyLogged)
                     LabeledContent("Total carbs", value: gramsText(food.totalCarbohydrates, unit: "c"))
@@ -318,6 +320,7 @@ extension ManageView {
     @MainActor
     fileprivate func logMeal() async {
         guard let meal = store.meal else { return }
+        DiagnosticsLog.shared.record("Dosing", "Dose and log: delivery \(DosingBuild.allowsDelivery ? "enabled" : "disabled") in this build")
         let glucose = feed.readings.last
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: meal.combined, formula: formulaStore.formula, profiles: profileStore,
