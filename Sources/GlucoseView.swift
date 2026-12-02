@@ -129,10 +129,11 @@ struct GlucoseView: View {
 
     private var chart: some View {
         Chart {
-            ForEach(readings) { reading in
+            let glucoseSegments = ChartGaps.segmentIDs(readings.map(\.date))
+            ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in
                 LineMark(x: .value("Time", reading.date),
                          y: .value("mg/dl", reading.milligramsPerDeciliter),
-                         series: .value("Series", "Glucose"))
+                         series: .value("Series", "Glucose \(glucoseSegments[index])"))
                     .foregroundStyle(.blue)
             }
             if appearance.showNowMarker {

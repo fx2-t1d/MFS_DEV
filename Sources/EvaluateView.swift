@@ -227,20 +227,24 @@ struct EvaluateView: View {
         let axis = secondary.flatMap(secondaryAxis)
         return Chart {
             if showGlucose {
-                ForEach(feed.readings.filter { domain.contains($0.date) }) { reading in
+                let shown = feed.readings.filter { domain.contains($0.date) }
+                let glucoseSegments = ChartGaps.segmentIDs(shown.map(\.date))
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, reading in
                     LineMark(x: .value("Time", reading.date), y: .value("mg/dl", reading.milligramsPerDeciliter),
-                             series: .value("Series", "Glucose"))
+                             series: .value("Series", "Glucose \(glucoseSegments[index])"))
                         .foregroundStyle(EvaluateSeries.glucose.color)
                 }
             }
             if let series = secondary, let axis {
-                ForEach(Array(visible(series).enumerated()), id: \.offset) { _, point in
+                let points = visible(series)
+                let segments = ChartGaps.segmentIDs(points.map(\.date), paired: series == .basal)
+                ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                     if series == .sleep || series == .bolus {
                         PointMark(x: .value("Time", point.date), y: .value("Value", onPrimary(point.value, axis)))
                             .foregroundStyle(series.color)
                     } else {
                         LineMark(x: .value("Time", point.date), y: .value("Value", onPrimary(point.value, axis)),
-                                 series: .value("Series", series.label))
+                                 series: .value("Series", "\(series.label) \(segments[index])"))
                             .foregroundStyle(series.color)
                     }
                 }

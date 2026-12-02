@@ -154,3 +154,5 @@ Manage > Safety limits also has glucose alerts: urgent low, low and high thresho
 Every tab has the same ellipsis menu at top right with its own items. Manage and Evaluate add **Appearance**, with separate settings for each: future margin (0 to 6 h past now), now marker, glucose axis bottom, top and step in mg/dl, and grid lines (none, horizontal, vertical, both) with adjustable opacity. Defaults live in ChartAppearance (Sources/ChartAppearance.swift).
 
 Charts scroll sideways and pinch to zoom; the hour buttons are shortcuts. Time labels show a day letter (M, T, W, Th, F, Sa, Su) at midnight, hours elsewhere, and minutes when zoomed in. Evaluate plots glucose on the right axis and one other checked measurement on the left axis with the same number of intervals, so gridlines line up. Not compiled or run on a device yet.
+
+Lines are split wherever sensor data has a gap of more than 30 minutes (ChartGaps.maxGap), so the chart shows separate segments instead of a line across missing data. Not compiled or run on a device yet.
