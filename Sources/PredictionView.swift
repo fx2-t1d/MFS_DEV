@@ -87,6 +87,15 @@ struct PredictionEvaluationView: View {
                         ForEach(registry.models, id: \.id) { Text($0.name).tag($0.id) }
                     }
                 }
+                if let model, !model.parameters.isEmpty {
+                    Section {
+                        ForEach(model.parameters) { LabeledContent($0.name, value: $0.value) }
+                    } header: {
+                        Text("Parameters")
+                    } footer: {
+                        if let note = model.parametersNote { Text(note) }
+                    }
+                }
                 if let failure = evaluation.failure {
                     Section { Text(failure).foregroundStyle(.red) }
                 }

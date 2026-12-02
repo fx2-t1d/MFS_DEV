@@ -114,7 +114,13 @@ Connect devices > Sensors > FreeStyle Libre 3 > Troubleshooting shows the paired
 
 ## Predictions and models
 
-Evaluate > Predictions compares what swappable models predicted at a chosen moment with what glucose did, on a dual-axis chart. Models: Descartes1 (latest reading plus the dose formula's food effect), Flat, and the bundled Oref0 and Oref1 (`tools/oref`, MIT). Contract, build steps and limits: [docs/PREDICTION_API.md](docs/PREDICTION_API.md).
+Evaluate > Predictions compares what swappable models predicted at a chosen moment with what glucose did, on a dual-axis chart. Models:
+
+- **Flat**: the latest reading held level.
+- **Descartes1** (draft): latest reading plus the dose formula's food effect and logged boluses' fall. A Parameters section lists the formula factors, sensitivity and insulin action it uses; it does not adapt them yet.
+- **Oref0** and **Oref1**: the openaps `determine-basal` prediction curves (IOB, COB, UAM, ZT), run in JavaScriptCore from a bundle built by `tools/oref` (MIT). Approximations: boluses only, linear 3 h carb decay, autosens 1. Only predictions are used; no temp basal or SMB suggestion is shown or sent. They need the main insulin profile's carb ratio and target.
+
+Rebuild the bundle with `git clone https://github.com/openaps/oref0.git /tmp/oref0 && node tools/oref/build.js /tmp/oref0`, test with `node tools/oref/test.js`. Contract and limits: [docs/PREDICTION_API.md](docs/PREDICTION_API.md).
 
 ## Record database
 

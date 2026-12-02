@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import SwiftData
 
 /// One thing that can be overlaid on the Evaluate chart.
 enum EvaluateSeries: String, CaseIterable, Identifiable {
@@ -77,6 +78,9 @@ final class EvaluateBiometrics: ObservableObject {
 struct EvaluateView: View {
     @EnvironmentObject private var feed: GlucoseFeed
     @EnvironmentObject private var actions: DeviceActions
+    @EnvironmentObject private var formulaStore: DoseFormulaStore
+    @EnvironmentObject private var profileStore: InsulinProfileStore
+    @Query private var loggedMeals: [FoodEntry]
     @StateObject private var biometrics = EvaluateBiometrics()
     @ObservedObject private var appearanceStore = ChartAppearanceStore.shared
     @State private var showGlucose = true
@@ -98,6 +102,14 @@ struct EvaluateView: View {
     }
 
     private var latestPosition: Date { Date().addingTimeInterval(appearance.futureHours * 3600 - visibleSeconds) }
+
+    /// Glucose plus the logged meals and delivered boluses, for the models to use.
+    private var predictionContext: ForecastContext {
+        ForecastContext(
+            readings: feed.readings,
+            foods: loggedMeals.map { FoodEvent(time: $0.mealTime, carbohydrates: $0.carbs, protein: $0.protein, fat: $0.fat) },
+            doses: actions.insulinDoses.filter { $0.kind == .bolus }.map { DoseEvent(time: $0.start, units: $0.units) })
+    }
 
     private var latestGlucose: GlucoseReading? { feed.readings.last }
 
@@ -151,7 +163,9 @@ struct EvaluateView: View {
             }
             Section {
                 NavigationLink("Predictions") {
-                    PredictionEvaluationView(registry: PredictionModelRegistry(), context: ForecastContext(readings: feed.readings))
+                    PredictionEvaluationView(registry: PredictionModelRegistry.standard(formula: formulaStore.formula,
+                                                                                         profile: profileStore.segment(at: Date())),
+                                             context: predictionContext)
                 }
             } footer: {
                 Text("Compare a model's prediction at a chosen moment with what glucose actually did.")

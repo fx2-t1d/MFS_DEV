@@ -12,3 +12,4 @@ vendor/
 artifacts/
 buildlog/
 new_certificate_needed.txt
+tools/oref/oref.bundle.js
