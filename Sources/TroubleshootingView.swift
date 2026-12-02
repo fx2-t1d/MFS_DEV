@@ -117,7 +117,7 @@ struct DigitalMeTroubleshootingView: View {
                             detail: database.isMemoryOnly ? "Could not open the on-disk store; entries are lost on restart."
                                 : databaseError ?? "\(recordCount) records, \(pendingUploads) waiting to upload.",
                             fix: database.isMemoryOnly ? "Free storage space, then restart the app. If it persists, share the log." : nil))
-        let age = feed.readings.last.map { Date().timeIntervalSince($0.date) }
+        let age = feed.sensorReadings.last.map { Date().timeIntervalSince($0.date) }
         result.append(Check(title: "Glucose readings", ok: (age ?? .infinity) < 15 * 60,
                             detail: age.map { "Latest reading \(Int($0 / 60)) min ago." } ?? "No readings yet.",
                             fix: "Connect a sensor in Manage > Connect devices, or open its Troubleshooting screen."))

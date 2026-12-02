@@ -114,7 +114,17 @@ Connect devices > Sensors > FreeStyle Libre 3 > Troubleshooting shows the paired
 
 ## Predictions and models
 
-Evaluate > Predictions compares what swappable models predicted at a chosen moment with what glucose did, on a dual-axis chart. Models: Descartes1 (latest reading plus the dose formula's food effect), Flat, and the bundled Oref0 and Oref1 (`tools/oref`, MIT). Contract, build steps and limits: [docs/PREDICTION_API.md](docs/PREDICTION_API.md).
+Evaluate > Predictions compares what swappable models predicted at a chosen moment with what glucose did, on a dual-axis chart. Models:
+
+- **Flat**: the latest reading held level.
+- **Descartes1** (draft): latest reading plus the dose formula's food effect and logged boluses' fall. A Parameters section lists the formula factors, sensitivity and insulin action it uses; it does not adapt them yet.
+- **Oref0** and **Oref1**: the openaps `determine-basal` prediction curves (IOB, COB, UAM, ZT), run in JavaScriptCore from a bundle built by `tools/oref` (MIT). Approximations: boluses only, linear 3 h carb decay, autosens 1. Only predictions are used; no temp basal or SMB suggestion is shown or sent. They need the main insulin profile's carb ratio and target.
+
+Rebuild the bundle with `git clone https://github.com/openaps/oref0.git /tmp/oref0 && node tools/oref/build.js /tmp/oref0`, test with `node tools/oref/test.js`. Contract and limits: [docs/PREDICTION_API.md](docs/PREDICTION_API.md).
+
+## Fingersticks
+
+Manage > Fingerstick > **Add fingerstick** takes a meter reading (20-600 mg/dl, time defaults to now and can be set earlier). A fingerstick wins over the sensor at its own moment; sensor readings after it are pulled by the difference, which fades to zero over 20 minutes on a smootherstep curve (no kink at either end). Readings before it are untouched, close fingersticks do not stack (the newest in force wins), and the sensor history on disk is never changed. Charts show fingersticks as red diamonds; the sensor line, models, dose recommendation and prediction start use the corrected series and the fingerstick as the latest value. Each fingerstick is also written as a Tidepool `smbg` record (subtype manual). Swipe an entry in the list to delete it; this removes its `smbg` record too. Stale-sensor checks still use the sensor's own last reading.
 
 ## Record database
 
@@ -154,3 +164,5 @@ Manage > Safety limits also has glucose alerts: urgent low, low and high thresho
 Every tab has the same ellipsis menu at top right with its own items. Manage and Evaluate add **Appearance**, with separate settings for each: future margin (0 to 6 h past now), now marker, glucose axis bottom, top and step in mg/dl, and grid lines (none, horizontal, vertical, both) with adjustable opacity. Defaults live in ChartAppearance (Sources/ChartAppearance.swift).
 
 Charts scroll sideways and pinch to zoom; the hour buttons are shortcuts. Time labels show a day letter (M, T, W, Th, F, Sa, Su) at midnight, hours elsewhere, and minutes when zoomed in. Evaluate plots glucose on the right axis and one other checked measurement on the left axis with the same number of intervals, so gridlines line up. Not compiled or run on a device yet.
+
+Lines are split wherever sensor data has a gap of more than 30 minutes (ChartGaps.maxGap), so the chart shows separate segments instead of a line across missing data. Not compiled or run on a device yet.

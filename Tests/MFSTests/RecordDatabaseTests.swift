@@ -27,6 +27,19 @@ final class RecordDatabaseTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(entry.carbs), 45, accuracy: 0.001)
     }
 
+    func testFingerstickIsStoredAsSmbgAndCanBeDeleted() throws {
+        let db = try RecordDatabase(inMemory: true)
+        let entry = ManualGlucose(date: Date(), milligramsPerDeciliter: 112)
+        try db.logManualGlucose(entry)
+        let record = try XCTUnwrap(db.records(of: .smbg).first)
+        XCTAssertEqual(record.subType, "manual")
+        let datum = try XCTUnwrap(JSONSerialization.jsonObject(with: record.payload) as? [String: Any])
+        XCTAssertEqual(datum["value"] as? Double, 112)
+        XCTAssertEqual(datum["units"] as? String, "mg/dL")
+        try db.deleteManualGlucose(id: entry.id)
+        XCTAssertTrue(try db.records(of: .smbg).isEmpty)
+    }
+
     func testMethodIsBarcodeWhenAnItemWasScanned() throws {
         let db = try RecordDatabase(inMemory: true)
         let group = try db.logMeal(meal(barcode: "123"), mealTime: Date(), dosing: nil)

@@ -217,6 +217,7 @@ private struct ManageView: View {
     var body: some View {
         List {
             GlucoseView()
+            ManualGlucoseSection()
             DosingSection()
             if let food = store.food {
                 Section("Accepted food") {
@@ -307,7 +308,7 @@ extension ManageView {
         guard let meal = store.meal else { return "no dose" }
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: meal.combined, formula: formulaStore.formula, profiles: profileStore,
-            dosing: dosing, glucose: feed.readings.last, iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
+            dosing: dosing, glucose: feed.latest, iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
         return dosing.chosenBolus(recommendation).map { "\($0.formatted(.number.precision(.fractionLength(0...2)))) u" } ?? "no dose"
     }
 
@@ -316,7 +317,7 @@ extension ManageView {
     @MainActor
     fileprivate func logMeal() async {
         guard let meal = store.meal else { return }
-        let glucose = feed.readings.last
+        let glucose = feed.latest
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: meal.combined, formula: formulaStore.formula, profiles: profileStore,
             dosing: dosing, glucose: glucose, iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
@@ -511,7 +512,7 @@ private struct G7Section: View {
                 if let expires = host.sensorExpiresAt {
                     LabeledContent("Expires", value: expires.formatted(date: .abbreviated, time: .shortened))
                 }
-                if let latest = feed.readings.last {
+                if let latest = feed.sensorReadings.last {
                     LabeledContent("Last reading") {
                         Text("\(Int(latest.milligramsPerDeciliter.rounded())) mg/dl, \(latest.date.formatted(date: .omitted, time: .shortened))")
                     }

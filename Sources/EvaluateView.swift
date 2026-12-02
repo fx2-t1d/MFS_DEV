@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import SwiftData
 
 /// One thing that can be overlaid on the Evaluate chart.
 enum EvaluateSeries: String, CaseIterable, Identifiable {
@@ -77,6 +78,9 @@ final class EvaluateBiometrics: ObservableObject {
 struct EvaluateView: View {
     @EnvironmentObject private var feed: GlucoseFeed
     @EnvironmentObject private var actions: DeviceActions
+    @EnvironmentObject private var formulaStore: DoseFormulaStore
+    @EnvironmentObject private var profileStore: InsulinProfileStore
+    @Query private var loggedMeals: [FoodEntry]
     @StateObject private var biometrics = EvaluateBiometrics()
     @ObservedObject private var appearanceStore = ChartAppearanceStore.shared
     @State private var showGlucose = true
@@ -99,7 +103,15 @@ struct EvaluateView: View {
 
     private var latestPosition: Date { Date().addingTimeInterval(appearance.futureHours * 3600 - visibleSeconds) }
 
-    private var latestGlucose: GlucoseReading? { feed.readings.last }
+    /// Glucose plus the logged meals and delivered boluses, for the models to use.
+    private var predictionContext: ForecastContext {
+        ForecastContext(
+            readings: feed.withManual,
+            foods: loggedMeals.map { FoodEvent(time: $0.mealTime, carbohydrates: $0.carbs, protein: $0.protein, fat: $0.fat) },
+            doses: actions.insulinDoses.filter { $0.kind == .bolus }.map { DoseEvent(time: $0.start, units: $0.units) })
+    }
+
+    private var latestGlucose: GlucoseReading? { feed.latest }
 
     private func points(for series: EvaluateSeries) -> [(date: Date, value: Double)] {
         switch series {
@@ -151,7 +163,9 @@ struct EvaluateView: View {
             }
             Section {
                 NavigationLink("Predictions") {
-                    PredictionEvaluationView(registry: PredictionModelRegistry(), context: ForecastContext(readings: feed.readings))
+                    PredictionEvaluationView(registry: PredictionModelRegistry.standard(formula: formulaStore.formula,
+                                                                                         profile: profileStore.segment(at: Date())),
+                                             context: predictionContext)
                 }
             } footer: {
                 Text("Compare a model's prediction at a chosen moment with what glucose actually did.")
@@ -227,20 +241,32 @@ struct EvaluateView: View {
         let axis = secondary.flatMap(secondaryAxis)
         return Chart {
             if showGlucose {
-                ForEach(feed.readings.filter { domain.contains($0.date) }) { reading in
+                let shown = feed.readings.filter { domain.contains($0.date) }
+                let glucoseSegments = ChartGaps.segmentIDs(shown.map(\.date))
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, reading in
                     LineMark(x: .value("Time", reading.date), y: .value("mg/dl", reading.milligramsPerDeciliter),
-                             series: .value("Series", "Glucose"))
+                             series: .value("Series", "Glucose \(glucoseSegments[index])"))
                         .foregroundStyle(EvaluateSeries.glucose.color)
                 }
             }
+            if showGlucose {
+                ForEach(feed.manual.filter { domain.contains($0.date) }) { entry in
+                    PointMark(x: .value("Time", entry.date), y: .value("mg/dl", entry.milligramsPerDeciliter))
+                        .symbol(.diamond)
+                        .symbolSize(70)
+                        .foregroundStyle(.red)
+                }
+            }
             if let series = secondary, let axis {
-                ForEach(Array(visible(series).enumerated()), id: \.offset) { _, point in
+                let points = visible(series)
+                let segments = ChartGaps.segmentIDs(points.map(\.date), paired: series == .basal)
+                ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                     if series == .sleep || series == .bolus {
                         PointMark(x: .value("Time", point.date), y: .value("Value", onPrimary(point.value, axis)))
                             .foregroundStyle(series.color)
                     } else {
                         LineMark(x: .value("Time", point.date), y: .value("Value", onPrimary(point.value, axis)),
-                                 series: .value("Series", series.label))
+                                 series: .value("Series", "\(series.label) \(segments[index])"))
                             .foregroundStyle(series.color)
                     }
                 }

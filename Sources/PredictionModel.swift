@@ -45,6 +45,21 @@ protocol PredictionModel {
     var name: String { get }
     /// Predicted curves after the latest reading in `context`, spaced `step` apart up to `horizon`.
     func predict(context: ForecastContext, horizon: TimeInterval, step: TimeInterval) throws -> [PredictionSeries]
+    /// The values the model is currently using, shown beside its curves.
+    var parameters: [PredictionParameter] { get }
+    /// Said under the parameters, e.g. whether they are fixed or fitted.
+    var parametersNote: String? { get }
+}
+
+extension PredictionModel {
+    var parameters: [PredictionParameter] { [] }
+    var parametersNote: String? { nil }
+}
+
+struct PredictionParameter: Equatable, Identifiable {
+    let name: String
+    let value: String
+    var id: String { name }
 }
 
 /// Adapts the existing `GlucoseForecaster` so it can be plugged in like any other model.
@@ -100,6 +115,16 @@ enum PredictionWire {
         var readings: [Reading]
         var foods: [Food]
         var doses: [Dose]
+        /// Insulin profile values for models that need them (oref). Nil for models that do not.
+        var profile: Profile? = nil
+
+        struct Profile: Codable, Equatable {
+            var isf: Double      // mg/dl per unit
+            var carbRatio: Double // grams of carbohydrate per unit
+            var basal: Double    // units per hour
+            var target: Double   // mg/dl
+            var dia: Double      // hours
+        }
     }
 
     struct Response: Codable, Equatable {
@@ -111,14 +136,16 @@ enum PredictionWire {
         var series: [Series]?
     }
 
-    static func request(context: ForecastContext, horizon: TimeInterval, step: TimeInterval) throws -> Request {
+    static func request(context: ForecastContext, horizon: TimeInterval, step: TimeInterval,
+                        profile: Request.Profile? = nil) throws -> Request {
         guard let latest = context.readings.map(\.date).max() else { throw PredictionError.noReadings }
         return Request(
             time: latest.timeIntervalSince1970, horizon: horizon, step: step,
             readings: context.readings.sorted { $0.date < $1.date }
                 .map { .init(t: $0.date.timeIntervalSince1970, mgdl: $0.milligramsPerDeciliter) },
             foods: context.foods.map { .init(t: $0.time.timeIntervalSince1970, carbs: $0.carbohydrates, protein: $0.protein, fat: $0.fat) },
-            doses: context.doses.map { .init(t: $0.time.timeIntervalSince1970, units: $0.units) })
+            doses: context.doses.map { .init(t: $0.time.timeIntervalSince1970, units: $0.units) },
+            profile: profile)
     }
 
     /// Decodes and validates a model's reply. Bad points are rejected, never silently drawn.
@@ -165,9 +192,15 @@ struct ScriptPredictionModel: PredictionModel {
     let id: String
     let name: String
     let transport: PredictionTransport
+    var profile: PredictionWire.Request.Profile? = nil
+    var settings: [PredictionParameter] = []
+    var note: String? = nil
+
+    var parameters: [PredictionParameter] { settings }
+    var parametersNote: String? { note }
 
     func predict(context: ForecastContext, horizon: TimeInterval, step: TimeInterval) throws -> [PredictionSeries] {
-        let request = try PredictionWire.request(context: context, horizon: horizon, step: step)
+        let request = try PredictionWire.request(context: context, horizon: horizon, step: step, profile: profile)
         let reply = try transport.exchange(try JSONEncoder().encode(request))
         return try PredictionWire.series(from: reply)
     }

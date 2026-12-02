@@ -31,4 +31,17 @@ final class ChartAppearanceTests: XCTestCase {
         XCTAssertEqual(DualAxis.snappedMax(min: 50, step: 10, intervals: 10), 150)
         XCTAssertEqual(DualAxis.niceStep(lo: 50, hi: 150, intervals: 10), 10)
     }
+
+    func testGapsSplitSegments() {
+        let t = Date(timeIntervalSince1970: 0)
+        let dates = [0, 5, 10, 50, 55].map { t.addingTimeInterval(Double($0) * 60) }
+        XCTAssertEqual(ChartGaps.segmentIDs(dates), [0, 0, 0, 1, 1])
+        XCTAssertEqual(ChartGaps.segmentIDs(dates.prefix(3).map { $0 }), [0, 0, 0])
+    }
+
+    func testPairedSpansKeepLongDeliveriesConnected() {
+        let t = Date(timeIntervalSince1970: 0)
+        let dates = [0, 60, 70, 130, 200, 260].map { t.addingTimeInterval(Double($0) * 60) }
+        XCTAssertEqual(ChartGaps.segmentIDs(dates, paired: true), [0, 0, 0, 0, 1, 1])
+    }
 }

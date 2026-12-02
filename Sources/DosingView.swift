@@ -33,7 +33,7 @@ struct DosingSection: View {
         }
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: foodStore.food, formula: formulaStore.formula,
-            profiles: profileStore, dosing: dosing, glucose: feed.readings.last,
+            profiles: profileStore, dosing: dosing, glucose: feed.latest,
             iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
         Section("Recommendation") {
             RecommendationView(recommendation: recommendation)
@@ -216,7 +216,7 @@ struct DosingFooter: View {
     var body: some View {
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: food, formula: formulaStore.formula,
-            profiles: profileStore, dosing: dosing, glucose: feed.readings.last,
+            profiles: profileStore, dosing: dosing, glucose: feed.latest,
             iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
         Grid(horizontalSpacing: 8, verticalSpacing: 10) {
             GridRow {

@@ -183,7 +183,7 @@ struct DosingSnapshot: Codable, Equatable {
     var deliveredBolusUnits: Double? = nil
 }
 
-/// The on-phone database for all record types. It survives app updates; the app never deletes from it.
+/// The on-phone database for all record types. It survives app updates; the app deletes only a fingerstick the user removes.
 @MainActor
 final class RecordDatabase: ObservableObject {
     let container: ModelContainer
@@ -212,6 +212,21 @@ final class RecordDatabase: ObservableObject {
         context.insert(record)
         try context.save()
         return record
+    }
+
+    /// A fingerstick as a Tidepool `smbg` datum, grouped by the fingerstick's id so it can be found again to delete.
+    @discardableResult
+    func logManualGlucose(_ entry: ManualGlucose) throws -> DataRecord {
+        let formatter = ISO8601DateFormatter()
+        return try add(.smbg, subType: "manual", time: entry.date, groupID: entry.id, origin: "mfs", datum: [
+            "type": "smbg", "subType": "manual", "units": "mg/dL", "value": entry.milligramsPerDeciliter,
+            "time": formatter.string(from: entry.date)])
+    }
+
+    /// Removing a mistaken fingerstick is the only deletion the app makes.
+    func deleteManualGlucose(id: UUID) throws {
+        for record in try records(inGroup: id) where record.type == .smbg { context.delete(record) }
+        try context.save()
     }
 
     func records(of type: TidepoolDataType, from: Date = .distantPast, to: Date = .distantFuture, limit: Int? = nil) throws -> [DataRecord] {

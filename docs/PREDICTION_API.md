@@ -72,3 +72,5 @@ function predict(requestJSON) {
 ### Adapting oref0 / oref1
 
 The oref0 `determine-basal` code takes IOB, current temp basal, glucose, profile, autosens and meal data and returns `predBGs` (`IOB`, `COB`, `UAM`, `ZT`). An adapter script converts this request into those inputs and each `predBGs` array into a series (5-minute steps starting at `time + step`). oref0 and oref1 differ by profile settings (`enableSMB_*`, `enableUAM`), so they are two registrations of one adapter with different settings.
+
+The bundled adapter is `tools/oref/oref_adapter.js` (built into `Sources/OrefBundle.swift`). The request carries an optional `profile` (`isf`, `carbRatio`, `basal`, `target`, `dia`); the adapter returns an error if it is missing. Variant (`oref0` or `oref1`) is set by `OREF_VARIANT`. Only `predBGs` are used.

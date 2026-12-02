@@ -26,7 +26,7 @@ struct GlucoseView: View {
     /// Time shown to the right of the latest reading, set in Appearance (0 to 6 h).
     private var window: TimeInterval { appearance.futureHours * 3600 }
     private var readings: [GlucoseReading] { feed.readings }
-    private var anchor: Date { readings.last?.date ?? Date() }
+    private var anchor: Date { feed.latest?.date ?? Date() }
     private var mealTime: Date { store.mealTime ?? anchor }
     private var visibleLength: TimeInterval { spanHours * 3600 }
     /// Forecast shown past the latest reading; a short range shows a shorter stretch of it.
@@ -42,14 +42,14 @@ struct GlucoseView: View {
         let foods = store.food.map {
             [FoodEvent(time: mealTime, carbohydrates: $0.totalCarbohydrates, protein: $0.totalProtein, fat: $0.totalFat)]
         } ?? []
-        return ForecastContext(readings: readings, foods: foods, doses: [])
+        return ForecastContext(readings: feed.withManual, foods: foods, doses: [])
     }
 
     /// The selected dosing tab's meal rise and the dose chosen for it, on top of the latest reading.
     private var forecaster: GlucoseForecaster {
         let recommendation = DosingSummary.recommendation(
             mode: dosing.mode, food: store.food, formula: formulaStore.formula, profiles: profileStore,
-            dosing: dosing, glucose: readings.last, iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
+            dosing: dosing, glucose: feed.latest, iob: RecordedInsulinOnBoard(doses: actions.insulinDoses))
         let logged = loggedMeals.contains { $0.groupID == store.meal?.id }
         let past = actions.insulinDoses.filter { $0.kind == .bolus }.map { DoseEvent(time: $0.start, units: $0.units) }
         return MealPrediction.forecaster(
@@ -63,7 +63,7 @@ struct GlucoseView: View {
     var body: some View {
         Group {
             Section("Glucose") {
-                if let latest = readings.last {
+                if let latest = feed.latest {
                     header(latest)
                     chart
                     rangePicker
@@ -129,11 +129,18 @@ struct GlucoseView: View {
 
     private var chart: some View {
         Chart {
-            ForEach(readings) { reading in
+            let glucoseSegments = ChartGaps.segmentIDs(readings.map(\.date))
+            ForEach(Array(readings.enumerated()), id: \.element.id) { index, reading in
                 LineMark(x: .value("Time", reading.date),
                          y: .value("mg/dl", reading.milligramsPerDeciliter),
-                         series: .value("Series", "Glucose"))
+                         series: .value("Series", "Glucose \(glucoseSegments[index])"))
                     .foregroundStyle(.blue)
+            }
+            ForEach(feed.manual.filter { domain.contains($0.date) }) { entry in
+                PointMark(x: .value("Time", entry.date), y: .value("mg/dl", entry.milligramsPerDeciliter))
+                    .symbol(.diamond)
+                    .symbolSize(70)
+                    .foregroundStyle(.red)
             }
             if appearance.showNowMarker {
                 RuleMark(x: .value("Now", Date()))
