@@ -4,7 +4,7 @@
 
 **Status:** In progress. LoopKit, G7SensorKit, OmnipodKit and RileyLinkKit are pinned submodules, linked into the MFS target, and build in CI.
 
-Read-only access to glucose and pod history. No insulin commands in this story's scope; dosing is built separately. FreeStyle Libre 3
+Read-only access to glucose and pod history. No insulin commands in this story. FreeStyle Libre 3
 LibreLoop pairs directly with the sensor using NFC and Bluetooth; Apple Health and
 the official Libre app are not used.
 

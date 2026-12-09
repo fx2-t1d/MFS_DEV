@@ -37,7 +37,7 @@ All conversions live in `Sources/LoopKitBridge.swift` (the only file that maps b
 | Pump events in | `NewPumpEvent.dose` is kept (bolus u, temp basal u/h and end time); older saved history without doses still loads |
 | Insulin on board | Same exponential model as LoopKit (6 h, 75 min peak, 10 min delay). Boluses only; scheduled basal is not netted out |
 
-MFS is built to dose: delivering boluses and changing basal is a goal of the app. Today, delivery is off in normal builds and is available only through the `MFS_ALLOW_DOSING` development switch in `Sources/DevDosing.swift`, until safety review allows more (see `docs/REMOTE_CONTROL_POLICY.md`). Not yet handled: mmol/L display, time zones other than the device's, 0.05 u pump rounding of imported schedules.
+Delivery commands are compiled in only when the `MFS_ALLOW_DOSING` build switch is set; the only code that calls them is `Sources/DevDosing.swift` (see `docs/REMOTE_CONTROL_POLICY.md`). Not yet handled: mmol/L display, time zones other than the device's, 0.05 u pump rounding of imported schedules.
 
 ## Local Tidepool nutrition mapping
 
@@ -76,7 +76,7 @@ The Tidepool extension boundary prepares nutrition JSON only, with compatibility
 
 ## Omnipod pairing
 
-Connect devices can pair a new Omnipod DASH. Pod activation (pair, prime, insert cannula) runs through OmnipodKit's own setup screens, and the pod then delivers a basal rate the user enters (one flat rate, no defaults, with maximum basal and maximum bolus) on its own. A pod pairs to one controller, so afterwards it no longer works with the Omnipod app or Loop. Outside development builds, MFS code does not call bolus, temp basal, suspend, resume or schedule-sync commands; delivery code lives only in `Sources/DevDosing.swift`, and `scripts/check_no_delivery_commands.sh` keeps it there. This is the current safety stage, not a permanent limit. A human safety review is required before release. Untested on a real pod.
+Connect devices can pair a new Omnipod DASH. Pod activation (pair, prime, insert cannula) runs through OmnipodKit's own setup screens, and the pod then delivers a basal rate the user enters (one flat rate, no defaults, with maximum basal and maximum bolus) on its own. A pod pairs to one controller, so afterwards it no longer works with the Omnipod app or Loop. Without that switch, MFS code does not call bolus, temp basal, suspend, resume or schedule-sync commands; delivery code lives only in `Sources/DevDosing.swift`, and `scripts/check_no_delivery_commands.sh` keeps it there. A human safety review is required before release. Untested on a real pod.
 
 ## Patches to submodules
 
@@ -175,4 +175,4 @@ Lines are split wherever sensor data has a gap of more than 30 minutes (ChartGap
 
 ## Trial sources (Manage > Trial)
 
-Preview MFS without pairing a device. **Apple Health** reads glucose and insulin delivery that Loop or iAPS save to Health (read-only; pod and sensor expiry are not in Health). **Simulator** uses LoopKit's simulated CGM plus a fixed simulated insulin pattern. Driving LoopKit's mock pump with real bolus and basal commands is planned, once dosing moves past the development switch. Trial data appears on the charts and in insulin on board, is held in memory, and is never saved to the glucose history; turning a source off removes it.
+Preview MFS without pairing a device. **Apple Health** reads glucose and insulin delivery that Loop or iAPS save to Health (read-only; pod and sensor expiry are not in Health). **Simulator** uses LoopKit's simulated CGM plus a fixed simulated insulin pattern. Trial data appears on the charts and in insulin on board, is held in memory, and is never saved to the glucose history; turning a source off removes it.
