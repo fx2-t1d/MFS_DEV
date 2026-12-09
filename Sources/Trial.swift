@@ -148,7 +148,7 @@ struct TrialView: View {
                 } header: {
                     Text("Simulator")
                 } footer: {
-                    Text("Uses LoopKit's built-in simulated CGM. The insulin is a fixed simulated pattern, because MFS never sends commands to a pump.")
+                    Text("Uses LoopKit's built-in simulated CGM. The insulin is a fixed simulated pattern for now; driving LoopKit's mock pump is planned.")
                 }
                 Section {
                     Text("Trial data is shown on the charts and used for insulin on board, but it is never saved to the glucose history. Turn a source off to remove it.")

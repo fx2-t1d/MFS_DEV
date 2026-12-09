@@ -13,7 +13,7 @@ MFS only sends data out. Nothing in the app accepts commands from DigitalMe or a
 - DigitalMe's responses are read only for counts (`inserted_count`); no field of a response changes app behavior.
 - No inbound listener, URL scheme, push or silent-notification entry point exists, and `Sources/Info.plist` enables only `bluetooth-central`.
 - `scripts/check_no_remote_control.sh` fails the `Test` workflow if any such entry point appears.
-- `scripts/check_no_delivery_commands.sh` fails it if MFS code calls an insulin delivery command.
+- `scripts/check_no_delivery_commands.sh` fails it if delivery commands appear outside `Sources/DevDosing.swift`. Dosing is an intended feature; this guard keeps it in one reviewed place until it is released.
 
 Adding any remote control must come with a change to this document and to the guard script.
 
