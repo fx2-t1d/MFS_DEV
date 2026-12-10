@@ -176,3 +176,5 @@ Lines are split wherever sensor data has a gap of more than 30 minutes (ChartGap
 ## Trial sources (Manage > Trial)
 
 Preview MFS without pairing a device. **Apple Health** reads glucose and insulin delivery that Loop or iAPS save to Health (read-only; pod and sensor expiry are not in Health). **Simulator** uses LoopKit's simulated CGM plus a fixed simulated insulin pattern, since MFS never sends pump commands. Trial data appears on the charts and in insulin on board, is held in memory, and is never saved to the glucose history; turning a source off removes it.
+
+Evaluate: tap the glucose chart to place a dot on the nearest reading, showing its time and mg/dl; drag the dot to move it.
