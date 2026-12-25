@@ -87,6 +87,8 @@ struct EvaluateView: View {
     /// The time the chart is laid out around, and the plotted points per series. Both are rebuilt when data changes or each minute,
     /// not on every redraw: scrolling redraws this view continuously, and recomputing insulin on board or reading `Date()` there froze the chart.
     @State private var snapshotNow = Date()
+    /// Time of the marker placed by tapping the chart; dragging moves it.
+    @State private var probeTime: Date?
     @State private var plotted: [EvaluateSeries: [(date: Date, value: Double)]] = [:]
     @State private var showGlucose = true
     @State private var secondary: EvaluateSeries?
@@ -269,6 +271,12 @@ struct EvaluateView: View {
         return "\(low.formatted(format))–\(high.formatted(format)) \(series.units)"
     }
 
+    /// The glucose reading nearest the marker.
+    private var probeReading: GlucoseReading? {
+        guard let probeTime else { return nil }
+        return feed.readings.min { abs($0.date.timeIntervalSince(probeTime)) < abs($1.date.timeIntervalSince(probeTime)) }
+    }
+
     private var chart: some View {
         let axis = secondary.flatMap(secondaryAxis)
         return Chart {
@@ -302,6 +310,22 @@ struct EvaluateView: View {
                             .foregroundStyle(series.color)
                     }
                 }
+            }
+            if showGlucose, let reading = probeReading {
+                RuleMark(x: .value("Time", reading.date))
+                    .foregroundStyle(Color.secondary.opacity(0.4))
+                PointMark(x: .value("Time", reading.date), y: .value("mg/dl", reading.milligramsPerDeciliter))
+                    .symbolSize(140)
+                    .foregroundStyle(.black)
+                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                        VStack(spacing: 0) {
+                            Text("\(Int(reading.milligramsPerDeciliter.rounded())) mg/dl").font(.caption.bold())
+                            Text(reading.date.formatted(date: .abbreviated, time: .shortened)).font(.caption2)
+                        }
+                        .padding(4)
+                        .background(.background, in: RoundedRectangle(cornerRadius: 6))
+                        .shadow(radius: 1)
+                    }
             }
             if appearance.showNowMarker {
                 RuleMark(x: .value("Now", snapshotNow))
@@ -343,6 +367,33 @@ struct EvaluateView: View {
         .chartScrollableAxes(.horizontal)
         .chartXVisibleDomain(length: visibleSeconds)
         .chartScrollPosition(x: $scrollPosition)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                if let plot = proxy.plotFrame {
+                    let frame = geometry[plot]
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(
+                            SpatialTapGesture().onEnded { tap in
+                                probeTime = proxy.value(atX: tap.location.x - frame.origin.x, as: Date.self)
+                            }
+                        )
+                    if let reading = probeReading, let x = proxy.position(forX: reading.date),
+                       let y = proxy.position(forY: reading.milligramsPerDeciliter), x >= 0, x <= frame.width {
+                        Color.clear
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                            .position(x: frame.origin.x + x, y: frame.origin.y + y)
+                            .gesture(
+                                DragGesture(coordinateSpace: .local)
+                                    .onChanged { drag in
+                                        probeTime = proxy.value(atX: drag.location.x - frame.origin.x, as: Date.self)
+                                    }
+                            )
+                    }
+                }
+            }
+        }
         .simultaneousGesture(
             MagnifyGesture()
                 .onChanged { value in
