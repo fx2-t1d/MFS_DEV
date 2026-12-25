@@ -36,6 +36,8 @@ jobs:
   test:
     needs: select-runner
     runs-on: ${{ fromJSON(needs.select-runner.outputs.runner) }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ vars.XCODE_VERSION || '16.4' }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,8 +45,8 @@ jobs:
 
       - name: Apply submodule patches
         run: ./scripts/apply_patches.sh
-      - name: Select Xcode version
-        run: sudo xcode-select --switch /Applications/Xcode_${{ vars.XCODE_VERSION || '16.4' }}.app/Contents/Developer
+      - name: Verify Xcode version
+        run: xcodebuild -version
       - run: ruby scripts/test_update_dependencies.rb
       - run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_scan_dependency_updates.py'
       - name: Check out biometric spec
