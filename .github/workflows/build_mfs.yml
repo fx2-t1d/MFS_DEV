@@ -9,10 +9,11 @@ on:
 jobs:
   build:
     name: Build and upload to TestFlight
-    runs-on: macos-15
+    runs-on: [self-hosted, macOS, ARM64]
     permissions:
       contents: read
     env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ vars.XCODE_VERSION || '26.3' }}.app/Contents/Developer
       TEAMID: ${{ secrets.TEAMID }}
       GH_PAT: ${{ secrets.GH_PAT }}
       GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
@@ -28,9 +29,9 @@ jobs:
       - name: Apply submodule patches
         run: ./scripts/apply_patches.sh
 
-      - name: Select Xcode version
+      - name: Verify Xcode version
         run: |
-          sudo xcode-select --switch /Applications/Xcode_${{ vars.XCODE_VERSION || '26.3' }}.app/Contents/Developer
+          test -d "$DEVELOPER_DIR" || { echo "::error::Xcode not found at $DEVELOPER_DIR."; exit 1; }
           xcodebuild -version
           sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
           if [ "${sdk_version%%.*}" -lt 26 ]; then
@@ -40,9 +41,6 @@ jobs:
 
       - name: Install Ruby gems
         run: bundle install
-
-      - name: Sync clock
-        run: sudo sntp -sS time.windows.com
 
       - name: Test IPA framework check
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_check_ipa_frameworks.py'

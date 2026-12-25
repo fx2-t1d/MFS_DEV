@@ -10,7 +10,25 @@ Open `MFS.xcodeproj`, select the MFS scheme, choose an iOS Simulator, and run. T
 
 The `Test` workflow uses an online, idle repository runner labeled `self-hosted`, `macOS`, and `ARM64` for owner-triggered manual runs and owner-authored pull requests from this repository. Other runs use GitHub-hosted `macos-15`, as do runs when the runner is unavailable or the status check fails. The status check is not a reservation: the runner can become busy or offline before the test job starts.
 
-To enable the check, add a repository Actions secret named `RUNNER_STATUS_TOKEN` containing a fine-grained personal access token limited to this repository with **Administration: Read-only** permission. Never put the token in the workflow or share it in a pull request. The self-hosted Mac needs Xcode 16.4 (or the configured `XCODE_VERSION`), simulator runtimes, Ruby, Bundler, Python, and non-interactive permission to run the existing `sudo xcode-select` command. Self-hosted runners retain machine state between jobs; use only trusted code and protect access to the machine. GitHub recommends against using self-hosted runners with public repositories because pull requests can run dangerous code.
+To enable the check, add a repository Actions secret named
+`RUNNER_STATUS_TOKEN` containing a fine-grained personal access token limited
+to this repository with **Administration: Read-only** permission. Never put
+the token in the workflow or share it in a pull request. The self-hosted Mac
+needs the Xcode version selected by `XCODE_VERSION`, simulator runtimes, Ruby,
+Bundler, and Python. Both workflows select Xcode with `DEVELOPER_DIR`; their
+jobs do not require administrator privileges. If using one Xcode installation
+for tests and builds, set `XCODE_VERSION` to `26.3`. Self-hosted runners retain
+machine state between jobs; use only trusted code and protect access to the
+machine. GitHub recommends against using self-hosted runners with public
+repositories because pull requests can run dangerous code. See the
+[step-by-step Mac runner setup](docs/SELF_HOSTED_MAC_RUNNER.md).
+
+## Fastlane build runner
+
+The `Build MFS` workflow runs directly on a repository self-hosted runner
+labeled `self-hosted`, `macOS`, and `ARM64`; it does not fall back to a
+GitHub-hosted runner. See the [step-by-step Mac runner setup](docs/SELF_HOSTED_MAC_RUNNER.md)
+for Xcode, tools, runner registration, and how to start a build.
 
 ## Units and notation
 
