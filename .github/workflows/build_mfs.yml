@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: Build and upload to TestFlight
-    runs-on: macos-15
+    runs-on: [self-hosted, macOS, ARM64]
     permissions:
       contents: read
     env:

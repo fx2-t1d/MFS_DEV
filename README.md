@@ -12,6 +12,23 @@ The `Test` workflow uses an online, idle repository runner labeled `self-hosted`
 
 To enable the check, add a repository Actions secret named `RUNNER_STATUS_TOKEN` containing a fine-grained personal access token limited to this repository with **Administration: Read-only** permission. Never put the token in the workflow or share it in a pull request. The self-hosted Mac needs Xcode 16.4 (or the configured `XCODE_VERSION`), simulator runtimes, Ruby, Bundler, Python, and non-interactive permission to run the existing `sudo xcode-select` command. Self-hosted runners retain machine state between jobs; use only trusted code and protect access to the machine. GitHub recommends against using self-hosted runners with public repositories because pull requests can run dangerous code.
 
+## Fastlane build runner
+
+The `Build MFS` workflow runs directly on a repository self-hosted runner
+labeled `self-hosted`, `macOS`, and `ARM64`; it does not fall back to a
+GitHub-hosted runner. Register a trusted Apple Silicon Mac under **Settings →
+Actions → Runners** and keep it online when starting builds. If it is offline,
+the build will wait for a runner and may time out.
+
+Install Xcode at `/Applications/Xcode_26.3.app` (or set the repository
+Actions variable `XCODE_VERSION` to the installed version), with an iOS SDK of
+26 or newer. The runner also needs Ruby, Bundler, Python, and non-interactive
+`sudo` permission for the workflow's Xcode selection and clock-sync commands.
+To sync signing secrets from the `Get_Secrets` controller and then build,
+choose `build_mfs.yml` as the target workflow; choose only a trusted branch
+because the self-hosted machine receives the build secrets and retains machine
+state between jobs.
+
 ## Units and notation
 
 Use the same notation in the app, code comments, docs and conversation:
